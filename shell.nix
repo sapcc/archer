@@ -12,7 +12,7 @@ mkShell {
     go_1_27
     goreleaser
     gotools # goimports
-    postgresql_18
+    postgresql_19
     renovate
     reuse
     syft
