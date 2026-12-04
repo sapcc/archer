@@ -19,6 +19,10 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 - archer-f5-agent: new `ERROR_CONFLICT` service status — set when a Neutron-allocated SelfIP or SNAT port conflicts with one of the service's own IP addresses (Neutron IPAM is unaware of service IPs, which live in the Archer DB rather than as Neutron ports). The affected service is skipped during provisioning while other services continue processing normally; it is not retried automatically and must be manually resolved by updating or recreating the service.
 
+### Changed
+
+- Updated `github.com/sethvargo/go-retry` to v0.7.0, which removed the `WithMaxDuration` backoff wrapper. Retry timeouts for F5 agent API calls and `archerctl` wait operations are now enforced via a context deadline (`context.WithTimeout`), which also cancels the in-flight request when the deadline is reached.
+
 ### Fixed
 
 - archer-server: service creation and update now rejects IP addresses that conflict with an already-allocated SelfIP port (`device_owner: network:f5selfip`) on the same network, closing a gap where only SNAT port conflicts were checked.
