@@ -130,10 +130,15 @@ func (b *BigIP) PostAS3(as3 *as3.AS3, tenant string) error {
 		err, _, _ = (*bigip.BigIP)(b).PostAs3Bigip(string(data), tenant, "")
 		return
 	}
-	r := retry.WithMaxDuration(config.Global.Agent.MaxDuration,
-		retry.WithMaxRetries(config.Global.Agent.MaxRetries,
-			retry.NewExponential(5*time.Second)))
-	return retry.Do(context.Background(), r, func(ctx context.Context) error {
+	r := retry.WithMaxRetries(config.Global.Agent.MaxRetries,
+		retry.NewExponential(5*time.Second))
+	ctx := context.Background()
+	if config.Global.Agent.MaxDuration > 0 {
+		var cancel context.CancelFunc
+		ctx, cancel = context.WithTimeout(ctx, config.Global.Agent.MaxDuration)
+		defer cancel()
+	}
+	return retry.Do(ctx, r, func(ctx context.Context) error {
 		return retry.RetryableError(call())
 	})
 }

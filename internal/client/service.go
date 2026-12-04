@@ -451,8 +451,13 @@ func waitForService(id strfmt.UUID, deleted bool) (*models.Service, error) {
 	var res *models.Service
 
 	b := retry.NewConstant(1 * time.Second)
-	b = retry.WithMaxDuration(opts.Timeout, b)
-	if err := retry.Do(context.Background(), b, func(ctx context.Context) error {
+	ctx := context.Background()
+	if opts.Timeout > 0 {
+		var cancel context.CancelFunc
+		ctx, cancel = context.WithTimeout(ctx, opts.Timeout)
+		defer cancel()
+	}
+	if err := retry.Do(ctx, b, func(ctx context.Context) error {
 		params := service.NewGetServiceServiceIDParams().WithServiceID(id)
 		r, err := ArcherClient.Service.GetServiceServiceID(params, nil)
 		if err != nil {
