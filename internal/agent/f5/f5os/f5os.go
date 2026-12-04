@@ -130,9 +130,16 @@ func (f *F5OS) newRequest(method, path string, body any) *http.Request {
 // apiCall performs an API call to the F5OS device using the provided request.
 func (f *F5OS) apiCall(req *http.Request, v any) error {
 	// use configured retry backoff for all API calls
-	backoff := retry.WithMaxDuration(config.Global.Agent.MaxDuration,
-		retry.WithMaxRetries(config.Global.Agent.MaxRetries,
-			retry.NewFibonacci(2*time.Second)))
+	backoff := retry.WithMaxRetries(config.Global.Agent.MaxRetries,
+		retry.NewFibonacci(2*time.Second))
+
+	// bound the total retry duration via the context deadline (zero disables it)
+	ctx := req.Context()
+	if config.Global.Agent.MaxDuration > 0 {
+		var cancel context.CancelFunc
+		ctx, cancel = context.WithTimeout(ctx, config.Global.Agent.MaxDuration)
+		defer cancel()
+	}
 
 	// We need to preserve the request body for retries
 	var body []byte
@@ -141,7 +148,7 @@ func (f *F5OS) apiCall(req *http.Request, v any) error {
 		_ = req.Body.Close()
 	}
 
-	return retry.Do(req.Context(), backoff, func(ctx context.Context) error {
+	return retry.Do(ctx, backoff, func(ctx context.Context) error {
 		f.applyAuth(req)
 
 		var resp *http.Response
