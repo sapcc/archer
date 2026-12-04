@@ -25,5 +25,6 @@ var (
 
 	ErrSnatPoolSizeUnsupportedProvider = errors.New("snat_pool_size is only supported for provider=f5")
 	ErrSnatIPConflict                  = errors.New("SNAT IP conflict")
+	ErrIPConflict                      = errors.New("allocated port conflicts with service IP")
 	ErrInvalidPorts                    = errors.New("invalid ports")
 )
