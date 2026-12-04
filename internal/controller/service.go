@@ -828,27 +828,28 @@ func validateIPAddresses(ipAddresses []models.InetAddress) error {
 }
 
 // checkSnatIPConflict verifies that the proposed service IP addresses do not collide with
-// SNAT ports already allocated on the same host/network. SNAT ports are allocated by the F5
-// agent from the same subnet and tracked as Neutron ports with device_owner "network:f5snat".
+// SNAT or SelfIP ports already allocated on the same host/network. Both port types are
+// allocated by the F5 agent from the same subnet and tracked as Neutron ports.
 func (c *Controller) checkSnatIPConflict(ctx context.Context, networkID strfmt.UUID, ipAddresses []models.InetAddress, host string) error {
-	snatPorts, err := c.neutron.ListPorts(ctx, ports.ListOpts{
-		NetworkID:   networkID.String(),
-		DeviceOwner: neutron.SnatPortDeviceOwner,
-	}, host)
-	if err != nil {
-		return fmt.Errorf("listing SNAT ports: %w", err)
-	}
-
-	snatIPs := make(map[string]struct{}, len(snatPorts))
-	for _, p := range snatPorts {
-		for _, fixedIP := range p.FixedIPs {
-			snatIPs[fixedIP.IPAddress] = struct{}{}
+	usedIPs := make(map[string]struct{})
+	for _, deviceOwner := range []string{neutron.SnatPortDeviceOwner, neutron.SelfIPDeviceOwner} {
+		agentPorts, err := c.neutron.ListPorts(ctx, ports.ListOpts{
+			NetworkID:   networkID.String(),
+			DeviceOwner: deviceOwner,
+		}, host)
+		if err != nil {
+			return fmt.Errorf("listing %s ports: %w", deviceOwner, err)
+		}
+		for _, p := range agentPorts {
+			for _, fixedIP := range p.FixedIPs {
+				usedIPs[fixedIP.IPAddress] = struct{}{}
+			}
 		}
 	}
 
 	for _, ip := range ipAddresses {
-		if _, conflict := snatIPs[string(ip)]; conflict {
-			return fmt.Errorf("%w: IP address %s conflicts with an allocated SNAT port on the same network",
+		if _, conflict := usedIPs[string(ip)]; conflict {
+			return fmt.Errorf("%w: IP address %s conflicts with an allocated SNAT or SelfIP port on the same network",
 				aerr.ErrSnatIPConflict, ip)
 		}
 	}

@@ -1287,6 +1287,7 @@ parameters:
       - PENDING_DELETE
       - UNAVAILABLE
       - ERROR_QUOTA
+      - ERROR_CONFLICT
   availability_zone:
     name: availability_zone
     in: query
@@ -1526,7 +1527,8 @@ definitions:
       | PENDING_UPDATE   | Service is being updated               |
       | PENDING_DELETE   | Service is being deleted               |
       | UNAVAILABLE      | Service is unavailable (e.g. disabled) |
-      | ERROR_QUOTA      | Service has not enough port quota      |
+      | ERROR_QUOTA      | Not enough port quota to allocate SNAT |
+      | ERROR_CONFLICT   | Allocated SNAT/SelfIP port conflicts with the service IP |
     enum:
       - AVAILABLE
       - PENDING_CREATE
@@ -1534,6 +1536,7 @@ definitions:
       - PENDING_DELETE
       - UNAVAILABLE
       - ERROR_QUOTA
+      - ERROR_CONFLICT
     readOnly: true
   ServiceUpdatable:
     type: object

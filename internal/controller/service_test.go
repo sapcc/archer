@@ -251,7 +251,31 @@ func (t *SuiteTest) TestServicePostSnatIPConflict() {
 	assert.NotNil(t.T(), res)
 	assert.IsType(t.T(), &service.PostServiceConflict{}, res)
 	assert.Contains(t.T(), res.(*service.PostServiceConflict).Payload.Message,
-		"conflicts with an allocated SNAT port")
+		"conflicts with an allocated SNAT or SelfIP port")
+}
+
+func (t *SuiteTest) TestServicePostSelfIPConflict() {
+	// Mock Neutron to return a SelfIP port with the same IP we're trying to use
+	t.addAgent(nil)
+	t.ResetHttpServer()
+	fixture.SetupHandler(t.T(), t.fakeServer, "/v2.0/networks/"+string(networkId), "GET",
+		"", GetNetworkResponseFixture, http.StatusOK)
+	fixture.SetupHandler(t.T(), t.fakeServer, "/v2.0/network-ip-availabilities/"+string(networkId), "GET",
+		"", GetNetworkIpAvailabilityResponseFixture, http.StatusOK)
+	t.fakeServer.Mux.HandleFunc("GET /v2.0/ports", func(w http.ResponseWriter, r *http.Request) {
+		w.Header().Add("Content-Type", "application/json")
+		w.WriteHeader(http.StatusOK)
+		_, _ = w.Write([]byte(`{"ports": [{"id": "selfip-port-1", "network_id": "` + string(networkId) + `", "device_owner": "network:f5selfip", "device_id": "a0304c3a-4f08-4c43-88af-d796509c97d2", "fixed_ips": [{"subnet_id": "a0304c3a-4f08-4c43-88af-d796509c97d2", "ip_address": "1.2.3.4"}], "mac_address": "fa:16:3e:00:00:02"}]}`))
+	})
+
+	svc := testService
+	svc.IPAddresses = []models.InetAddress{"1.2.3.4"}
+
+	res := t.c.PostServiceHandler(service.PostServiceParams{HTTPRequest: &headerProject1, Body: &svc}, nil)
+	assert.NotNil(t.T(), res)
+	assert.IsType(t.T(), &service.PostServiceConflict{}, res)
+	assert.Contains(t.T(), res.(*service.PostServiceConflict).Payload.Message,
+		"conflicts with an allocated SNAT or SelfIP port")
 }
 
 func (t *SuiteTest) TestServicePostSnatIPNoConflict() {

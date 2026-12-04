@@ -360,4 +360,8 @@ var Migrations = mgx.Migrations(
 		`)
 		return err
 	}),
+	mgx.NewMigration("add_error_conflict_status", func(ctx context.Context, commands mgx.Commands) error {
+		_, err := commands.Exec(ctx, `INSERT INTO service_status(name) VALUES ('ERROR_CONFLICT');`)
+		return err
+	}),
 )

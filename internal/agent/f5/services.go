@@ -102,6 +102,21 @@ func (a *Agent) getExtendedService(ctx context.Context, s *models.Service) (*as3
 		return nil, fmt.Errorf("EnsureServiceSnatPorts: %w, %w", err, internal.ErrNoIPsAvailable)
 	}
 
+	// Neutron IPAM is unaware of the service's own IPs (stored in the Archer DB,
+	// not as Neutron ports), so an auto-allocated SNAT port can land on one.
+	serviceIPSet := make(map[string]struct{}, len(service.IPAddresses))
+	for _, ip := range service.IPAddresses {
+		serviceIPSet[string(ip)] = struct{}{}
+	}
+	for _, snatPort := range service.NeutronPorts {
+		for _, fixedIP := range snatPort.FixedIPs {
+			if _, conflict := serviceIPSet[fixedIP.IPAddress]; conflict {
+				return nil, fmt.Errorf("%w: snat port %s conflicts with service IP %s on subnet %s",
+					internal.ErrIPConflict, snatPort.ID, fixedIP.IPAddress, service.SubnetID)
+			}
+		}
+	}
+
 	// Fetch segmentID for the network
 	if len(service.NeutronPorts) > 0 {
 		// we only expect a valid segment if we have at least one Service port bound
@@ -145,6 +160,8 @@ func (a *Agent) ProcessServices(ctx context.Context) error {
 	var services []*as3.ExtendedService
 	// Quota-failed services; status persisted in the final tx below.
 	var quotaExceeded []*models.Service
+	// Services whose allocated SNAT/SelfIP port collides with the service IP.
+	var ipConflict []*models.Service
 	// deferredErr holds the first unexpected per-service error. We keep iterating,
 	// still reconcile Common and persist healthy services' statuses, then return it
 	// so the run is retried — a single failing co-tenant service must not block
@@ -156,6 +173,9 @@ func (a *Agent) ProcessServices(ctx context.Context) error {
 			if errors.Is(err, internal.ErrQuotaExceeded) {
 				service.Status = models.ServiceStatusERRORQUOTA
 				quotaExceeded = append(quotaExceeded, service)
+			} else if errors.Is(err, internal.ErrIPConflict) {
+				l.WithError(err).Error("ProcessServices: snat port conflicts with service IP, marking ERROR_CONFLICT")
+				ipConflict = append(ipConflict, service)
 			} else if errors.Is(err, internal.ErrNoIPsAvailable) {
 				// No more IPs available in the subnet
 				l.WithError(err).Warning("ProcessServices: no more IPs available in any subnet")
@@ -179,17 +199,26 @@ func (a *Agent) ProcessServices(ctx context.Context) error {
 	/* ==================================================
 	   L2 Configuration
 	   ================================================== */
+	var healthyServices []*as3.ExtendedService
 	for _, service := range services {
 		if service.Status != models.ServiceStatusPENDINGDELETE {
 			if err := a.EnsureL2(ctx, service.SegmentId, nil, service.MTU); err != nil {
 				return err
 			}
 			// SelfIP on service subnet: BIG-IP L3 presence for SNAT pool and pool members in the service route domain.
-			if err := a.EnsureSelfIPs(ctx, service.SubnetID, false); err != nil {
+			if err := a.EnsureSelfIPs(ctx, service.SubnetID, false, service.IPAddresses...); err != nil {
+				if errors.Is(err, internal.ErrIPConflict) {
+					log.WithFields(log.Fields{"service": service.ID, "subnet": service.SubnetID}).
+						WithError(err).Error("ProcessServices: selfip conflicts with service IP, marking ERROR_CONFLICT")
+					ipConflict = append(ipConflict, &service.Service)
+					continue
+				}
 				return err
 			}
 		}
+		healthyServices = append(healthyServices, service)
 	}
+	services = healthyServices
 
 	/* ==================================================
 	   Clean up orphaned endpoint tenants (e.g. after service migration)
@@ -291,12 +320,20 @@ func (a *Agent) ProcessServices(ctx context.Context) error {
 	}
 	defer func() { _ = tx.Rollback(ctx) }()
 
-	for _, service := range quotaExceeded {
-		// Guard so a concurrent delete (PENDING_DELETE) is not clobbered to ERROR_QUOTA.
-		if _, err = tx.Exec(ctx,
-			`UPDATE service SET status = 'ERROR_QUOTA', updated_at = NOW() WHERE id = $1 AND status <> 'PENDING_DELETE';`,
-			service.ID); err != nil {
-			return err
+	// Guard so a concurrent delete (PENDING_DELETE) is not clobbered to an error status.
+	for _, errored := range []struct {
+		status   models.ServiceStatus
+		services []*models.Service
+	}{
+		{models.ServiceStatusERRORQUOTA, quotaExceeded},
+		{models.ServiceStatusERRORCONFLICT, ipConflict},
+	} {
+		for _, service := range errored.services {
+			if _, err = tx.Exec(ctx,
+				`UPDATE service SET status = $2, updated_at = NOW() WHERE id = $1 AND status <> 'PENDING_DELETE';`,
+				service.ID, errored.status); err != nil {
+				return err
+			}
 		}
 	}
 

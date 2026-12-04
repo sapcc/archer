@@ -643,7 +643,7 @@ func (o *GetServiceParams) bindStatus(rawData []string, hasKey bool, formats str
 // validateStatus carries out validations for parameter Status
 func (o *GetServiceParams) validateStatus(formats strfmt.Registry) error {
 
-	if err := validate.EnumCase("status", "query", *o.Status, []any{"AVAILABLE", "PENDING_CREATE", "PENDING_UPDATE", "PENDING_DELETE", "UNAVAILABLE", "ERROR_QUOTA"}, true); err != nil {
+	if err := validate.EnumCase("status", "query", *o.Status, []any{"AVAILABLE", "PENDING_CREATE", "PENDING_UPDATE", "PENDING_DELETE", "UNAVAILABLE", "ERROR_QUOTA", "ERROR_CONFLICT"}, true); err != nil {
 		return err
 	}
 
