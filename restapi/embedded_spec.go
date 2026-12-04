@@ -56,7 +56,7 @@ func init() {
       "name": "Apache 2.0",
       "url": "https://www.apache.org/licenses/LICENSE-2.0.html"
     },
-    "version": "2.9.1",
+    "version": "2.9.2",
     "x-logo": {
       "altText": "Archer logo",
       "backgroundColor": "#FFFFFF",
@@ -2124,7 +2124,7 @@ func init() {
       }
     },
     "ServiceStatus": {
-      "description": "Status of the service.\n\n### Status can be one of\n| Status           | Description                            |\n| ---------------- | -------------------------------------- |\n| AVAILABLE        | Service is ready for consumption.      |\n| PENDING_CREATE   | Service is being set up                |\n| PENDING_UPDATE   | Service is being updated               |\n| PENDING_DELETE   | Service is being deleted               |\n| UNAVAILABLE      | Service is unavailable (e.g. disabled) |\n| ERROR_QUOTA      | Service has not enough port quota      |\n",
+      "description": "Status of the service.\n\n### Status can be one of\n| Status           | Description                            |\n| ---------------- | -------------------------------------- |\n| AVAILABLE        | Service is ready for consumption.      |\n| PENDING_CREATE   | Service is being set up                |\n| PENDING_UPDATE   | Service is being updated               |\n| PENDING_DELETE   | Service is being deleted               |\n| UNAVAILABLE      | Service is unavailable (e.g. disabled) |\n| ERROR_QUOTA      | Not enough port quota to allocate SNAT |\n| ERROR_CONFLICT   | Allocated SNAT/SelfIP port conflicts with the service IP |\n",
       "type": "string",
       "enum": [
         "AVAILABLE",
@@ -2132,7 +2132,8 @@ func init() {
         "PENDING_UPDATE",
         "PENDING_DELETE",
         "UNAVAILABLE",
-        "ERROR_QUOTA"
+        "ERROR_QUOTA",
+        "ERROR_CONFLICT"
       ],
       "readOnly": true
     },
@@ -2456,7 +2457,8 @@ func init() {
         "PENDING_UPDATE",
         "PENDING_DELETE",
         "UNAVAILABLE",
-        "ERROR_QUOTA"
+        "ERROR_QUOTA",
+        "ERROR_CONFLICT"
       ],
       "type": "string",
       "description": "Filter services by provisioning status.",
@@ -2570,7 +2572,7 @@ func init() {
       "name": "Apache 2.0",
       "url": "https://www.apache.org/licenses/LICENSE-2.0.html"
     },
-    "version": "2.9.1",
+    "version": "2.9.2",
     "x-logo": {
       "altText": "Archer logo",
       "backgroundColor": "#FFFFFF",
@@ -3686,7 +3688,8 @@ func init() {
               "PENDING_UPDATE",
               "PENDING_DELETE",
               "UNAVAILABLE",
-              "ERROR_QUOTA"
+              "ERROR_QUOTA",
+              "ERROR_CONFLICT"
             ],
             "type": "string",
             "description": "Filter services by provisioning status.",
@@ -4858,7 +4861,7 @@ func init() {
       }
     },
     "ServiceStatus": {
-      "description": "Status of the service.\n\n### Status can be one of\n| Status           | Description                            |\n| ---------------- | -------------------------------------- |\n| AVAILABLE        | Service is ready for consumption.      |\n| PENDING_CREATE   | Service is being set up                |\n| PENDING_UPDATE   | Service is being updated               |\n| PENDING_DELETE   | Service is being deleted               |\n| UNAVAILABLE      | Service is unavailable (e.g. disabled) |\n| ERROR_QUOTA      | Service has not enough port quota      |\n",
+      "description": "Status of the service.\n\n### Status can be one of\n| Status           | Description                            |\n| ---------------- | -------------------------------------- |\n| AVAILABLE        | Service is ready for consumption.      |\n| PENDING_CREATE   | Service is being set up                |\n| PENDING_UPDATE   | Service is being updated               |\n| PENDING_DELETE   | Service is being deleted               |\n| UNAVAILABLE      | Service is unavailable (e.g. disabled) |\n| ERROR_QUOTA      | Not enough port quota to allocate SNAT |\n| ERROR_CONFLICT   | Allocated SNAT/SelfIP port conflicts with the service IP |\n",
       "type": "string",
       "enum": [
         "AVAILABLE",
@@ -4866,7 +4869,8 @@ func init() {
         "PENDING_UPDATE",
         "PENDING_DELETE",
         "UNAVAILABLE",
-        "ERROR_QUOTA"
+        "ERROR_QUOTA",
+        "ERROR_CONFLICT"
       ],
       "readOnly": true
     },
@@ -5192,7 +5196,8 @@ func init() {
         "PENDING_UPDATE",
         "PENDING_DELETE",
         "UNAVAILABLE",
-        "ERROR_QUOTA"
+        "ERROR_QUOTA",
+        "ERROR_CONFLICT"
       ],
       "type": "string",
       "description": "Filter services by provisioning status.",

@@ -40,7 +40,8 @@ import (
 // | PENDING_UPDATE   | Service is being updated               |
 // | PENDING_DELETE   | Service is being deleted               |
 // | UNAVAILABLE      | Service is unavailable (e.g. disabled) |
-// | ERROR_QUOTA      | Service has not enough port quota      |
+// | ERROR_QUOTA      | Not enough port quota to allocate SNAT |
+// | ERROR_CONFLICT   | Allocated SNAT/SelfIP port conflicts with the service IP |
 //
 // swagger:model ServiceStatus
 type ServiceStatus string
@@ -73,6 +74,9 @@ const (
 
 	// ServiceStatusERRORQUOTA captures enum value "ERROR_QUOTA"
 	ServiceStatusERRORQUOTA ServiceStatus = "ERROR_QUOTA"
+
+	// ServiceStatusERRORCONFLICT captures enum value "ERROR_CONFLICT"
+	ServiceStatusERRORCONFLICT ServiceStatus = "ERROR_CONFLICT"
 )
 
 // for schema
@@ -80,7 +84,7 @@ var serviceStatusEnum []any
 
 func init() {
 	var res []ServiceStatus
-	if err := json.Unmarshal([]byte(`["AVAILABLE","PENDING_CREATE","PENDING_UPDATE","PENDING_DELETE","UNAVAILABLE","ERROR_QUOTA"]`), &res); err != nil {
+	if err := json.Unmarshal([]byte(`["AVAILABLE","PENDING_CREATE","PENDING_UPDATE","PENDING_DELETE","UNAVAILABLE","ERROR_QUOTA","ERROR_CONFLICT"]`), &res); err != nil {
 		panic(err)
 	}
 	for _, v := range res {

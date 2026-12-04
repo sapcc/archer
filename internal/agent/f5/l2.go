@@ -15,6 +15,8 @@ import (
 	"golang.org/x/sync/errgroup"
 
 	"github.com/sapcc/archer/v2/internal/config"
+	internal "github.com/sapcc/archer/v2/internal/errors"
+	"github.com/sapcc/archer/v2/models"
 )
 
 // --------------------------------------------------------------------------
@@ -100,13 +102,19 @@ func (a *Agent) CleanupL2(ctx context.Context, segmentID int) error {
 // SelfIPs
 // --------------------------------------------------------------------------
 
-// EnsureSelfIPs ensures that a SelfIPs exists on the BIG-IP(s) for a given subnet.
-func (a *Agent) EnsureSelfIPs(ctx context.Context, subnetID string, dryRun bool) error {
+// EnsureSelfIPs ensures that SelfIPs exist on the BIG-IP(s) for a given subnet.
+// Returns ErrIPConflict if an allocated selfip conflicts with a service IP.
+func (a *Agent) EnsureSelfIPs(ctx context.Context, subnetID string, dryRun bool, serviceIPs ...models.InetAddress) error {
 	log.WithFields(log.Fields{"subnetID": subnetID, "dryRun": dryRun}).Debug("EnsureSelfIPs")
 
 	neutronPorts, err := a.neutron.EnsureNeutronSelfIPs(ctx, a.getDeviceIDs(), subnetID, dryRun)
 	if err != nil {
 		return err
+	}
+
+	serviceIPSet := make(map[string]struct{}, len(serviceIPs))
+	for _, ip := range serviceIPs {
+		serviceIPSet[string(ip)] = struct{}{}
 	}
 
 	segmentID, err := a.neutron.GetSubnetSegment(ctx, subnetID, config.Global.Agent.PhysicalNetwork)
@@ -122,9 +130,6 @@ func (a *Agent) EnsureSelfIPs(ctx context.Context, subnetID string, dryRun bool)
 	for _, big := range a.devices {
 		port, ok := neutronPorts[big.GetHostname()]
 		if !ok || port == nil {
-			// In dryRun mode EnsureNeutronSelfIPs does not create missing ports, so a device
-			// may legitimately be absent from the map on the first pass. Skip it — the next
-			// non-dryRun invocation (from the endpoint path) will materialize the port.
 			log.WithFields(log.Fields{"device": big.GetHostname(), "subnetID": subnetID, "dryRun": dryRun}).
 				Debug("EnsureSelfIPs: no neutron port for device, skipping")
 			continue
@@ -133,8 +138,13 @@ func (a *Agent) EnsureSelfIPs(ctx context.Context, subnetID string, dryRun bool)
 			return fmt.Errorf("EnsureSelfIPs: no fixedIPs on neutron port %s for device %s", port.ID, big.GetHostname())
 		}
 
-		name := fmt.Sprint("selfip-", port.ID)
 		ip := port.FixedIPs[0].IPAddress
+		if _, conflict := serviceIPSet[ip]; conflict {
+			return fmt.Errorf("%w: selfip %s on device %s conflicts with service IP on subnet %s",
+				internal.ErrIPConflict, ip, big.GetHostname(), subnetID)
+		}
+
+		name := fmt.Sprint("selfip-", port.ID)
 		address := fmt.Sprint(ip, "%", segmentID, "/", mask)
 		if err := big.EnsureBigIPSelfIP(name, address, segmentID); err != nil {
 			return err

@@ -46,7 +46,7 @@ type ServiceList struct {
 	Project          *string  `short:"p" long:"project" description:"List services in the given project (ID)"`
 	Host             *string  `long:"host" description:"List services assigned to the given agent hostname"`
 	Provider         *string  `long:"provider" description:"List services using the given provider" choice:"tenant" choice:"cp"`
-	Status           *string  `long:"status" description:"List services with the given provisioning status" choice:"AVAILABLE" choice:"PENDING_CREATE" choice:"PENDING_UPDATE" choice:"PENDING_DELETE" choice:"UNAVAILABLE" choice:"ERROR_QUOTA"`
+	Status           *string  `long:"status" description:"List services with the given provisioning status" choice:"AVAILABLE" choice:"PENDING_CREATE" choice:"PENDING_UPDATE" choice:"PENDING_DELETE" choice:"UNAVAILABLE" choice:"ERROR_QUOTA" choice:"ERROR_CONFLICT"`
 	AvailabilityZone *string  `long:"availability-zone" description:"List services in the given availability zone"`
 	Network          *string  `long:"network" description:"List services on the given provider network (name or ID)"`
 	Visibility       *string  `long:"visibility" description:"List services with the given visibility" choice:"private" choice:"public"`

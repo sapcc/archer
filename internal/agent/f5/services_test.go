@@ -16,11 +16,13 @@ import (
 	th "github.com/gophercloud/gophercloud/v2/testhelper"
 	"github.com/gophercloud/gophercloud/v2/testhelper/fixture"
 	"github.com/pashagolub/pgxmock/v6"
+	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/mock"
 
 	agentpkg "github.com/sapcc/archer/v2/internal/agent"
 	"github.com/sapcc/archer/v2/internal/agent/f5/as3"
 	"github.com/sapcc/archer/v2/internal/config"
+	internal "github.com/sapcc/archer/v2/internal/errors"
 	"github.com/sapcc/archer/v2/internal/neutron"
 	"github.com/sapcc/archer/v2/models"
 )
@@ -331,4 +333,61 @@ func TestGetExtendedServiceAllocatesSnatPortsByDefault(t *testing.T) {
 	if createCalls != 1 {
 		t.Errorf("expected one Neutron port to be created, got %d", createCalls)
 	}
+}
+
+// getExtendedService marks a service ERROR_CONFLICT (via ErrIPConflict) when
+// an auto-allocated SNAT port lands on the service's own IP — Neutron IPAM is
+// unaware of service IPs, which live in the Archer DB rather than as ports.
+func TestGetExtendedServiceSnatPortConflictsWithServiceIP(t *testing.T) {
+	const networkID = "35a3ca82-62af-4e0a-9472-92331500fb3a"
+	const subnetID = "e0e0e0e0-e0e0-4e0e-8e0e-0e0e0e0e0e0e"
+	serviceID := strfmt.UUID("2975c302-4a0d-47ab-82df-42e7597ae41f")
+
+	fakeServer := th.SetupPersistentPortHTTP(t, 8931)
+	defer fakeServer.Teardown()
+	config.Global.Agent.PhysicalNetwork = "physnet1"
+	config.Global.Default.Host = "host-snat"
+
+	fixture.SetupHandler(t, fakeServer, "/v2.0/networks/"+networkID, "GET",
+		"", GetNetworkResponseFixture, http.StatusOK)
+	fixture.SetupHandler(t, fakeServer, "/v2.0/subnets/"+subnetID, "GET",
+		"", GetSubnetResponseFixture, http.StatusOK)
+
+	// The created SNAT port is allocated the same IP as the service below.
+	fakeServer.Mux.HandleFunc("/v2.0/ports", func(w http.ResponseWriter, r *http.Request) {
+		w.Header().Set("Content-Type", "application/json")
+		switch r.Method {
+		case http.MethodGet:
+			_, _ = w.Write([]byte(`{"ports": []}`))
+		case http.MethodPost:
+			w.WriteHeader(http.StatusCreated)
+			_, _ = w.Write([]byte(`{"port": {
+				"id": "p0p0p0p0-p0p0-4p0p-8p0p-0p0p0p0p0p0p",
+				"name": "snat-` + serviceID.String() + `-0",
+				"device_owner": "network:f5snat",
+				"device_id": "` + serviceID.String() + `",
+				"network_id": "` + networkID + `",
+				"fixed_ips": [{"subnet_id": "` + subnetID + `", "ip_address": "192.0.0.5"}]
+			}}`))
+		default:
+			http.Error(w, "method not allowed", http.StatusMethodNotAllowed)
+		}
+	})
+
+	neutronClient := neutron.NeutronClient{ServiceClient: fake.ServiceClient(fakeServer)}
+	neutronClient.InitCache()
+	a := &Agent{neutron: &neutronClient}
+
+	netUUID := strfmt.UUID(networkID)
+	svc := &models.Service{
+		ID:           serviceID,
+		NetworkID:    &netUUID,
+		IPAddresses:  []models.InetAddress{"192.0.0.5"},
+		Status:       models.ServiceStatusPENDINGCREATE,
+		SnatPoolSize: conv.Pointer(int32(1)),
+	}
+
+	_, err := a.getExtendedService(context.Background(), svc)
+	assert.ErrorIs(t, err, internal.ErrIPConflict,
+		"getExtendedService() should return ErrIPConflict when a SNAT port conflicts with the service IP")
 }
