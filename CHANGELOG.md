@@ -13,6 +13,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [2.9.3] - 2026-12-08
+
 ### Added
 
 - archer-f5-agent: new `ERROR_CONFLICT` service status — set when a Neutron-allocated SelfIP or SNAT port conflicts with one of the service's own IP addresses (Neutron IPAM is unaware of service IPs, which live in the Archer DB rather than as Neutron ports). The affected service is skipped during provisioning while other services continue processing normally; it is not retried automatically and must be manually resolved by updating or recreating the service.
@@ -80,7 +82,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Fixed
 
-- archer-ni-agent: endpoint ports (device\_owner `network:archer`) are now deleted from Neutron when an owned endpoint is deleted, preventing permanent port leaks for the `cp` provider.
+- archer-ni-agent: endpoint ports (device_owner `network:archer`) are now deleted from Neutron when an owned endpoint is deleted, preventing permanent port leaks for the `cp` provider.
 - archer-server: two `POST /endpoint` error paths (no agent found for host, no physical network segment found) now correctly delete the just-allocated Neutron port before returning 400.
 
 ### Changed
@@ -201,7 +203,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - Service: `snat_pool_size` field on services to scale outbound SNAT capacity (f5 provider only, range 1-8, default 1). The controller allocates service-scoped Neutron ports synchronously on create/update.
 - IPv6 address support for service `ip_addresses` and endpoint `ip_address` fields
 - Network Injection agent: IPv6 support for proxy and HAProxy configuration
-- F5 agent: IPv6 support for Proxy Protocol v2 iRule (dual-stack AF\_INET/AF\_INET6 detection)
+- F5 agent: IPv6 support for Proxy Protocol v2 iRule (dual-stack AF_INET/AF_INET6 detection)
 - Network Injection agent: Proxy Protocol v2 support via HAProxy `send-proxy-v2`
 
 ## [2.4.1] - 2026-04-30
@@ -229,7 +231,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Fixed
 
-- Server: accept rejected endpoints as PENDING\_UPDATE (not PENDING\_CREATE) since the Neutron port already exists
+- Server: accept rejected endpoints as PENDING_UPDATE (not PENDING_CREATE) since the Neutron port already exists
 - Server: restrict accept/reject to only valid endpoint statuses to prevent agent lock contention
 
 ## [2.3.0] - 2026-04-20
@@ -290,7 +292,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Added
 
-- Add IN\_USE column for service list
+- Add IN_USE column for service list
 
 ## [1.5.0] - 2026-03-23
 
@@ -304,7 +306,9 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 - Re-Release with goreleaser
 
-[Unreleased]: https://github.com/sapcc/archer/compare/v2.9.2...HEAD
+[Unreleased]: https://github.com/sapcc/archer/compare/v2.9.3...HEAD
+
+[2.9.3]: https://github.com/sapcc/archer/compare/v2.9.2...v2.9.3
 
 [2.9.2]: https://github.com/sapcc/archer/compare/v2.9.1...v2.9.2
 
