@@ -1,7 +1,7 @@
 # SPDX-FileCopyrightText: 2025 SAP SE or an SAP affiliate company
 # SPDX-License-Identifier: Apache-2.0
 
-ARG IMAGE=golang:1.27.4-alpine3.24
+ARG IMAGE=golang:1.27.5-alpine3.25
 
 FROM $IMAGE AS builder
 
@@ -54,7 +54,7 @@ RUN cd /src \
 
 ################################################################################
 
-FROM alpine:3.24
+FROM alpine:3.25
 
 ARG TARGETARCH
 RUN if [ -z "$TARGETARCH" ]; then \
