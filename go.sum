@@ -37,8 +37,8 @@ github.com/databus23/goslo.policy v0.0.0-20250326134918-4afc2c56a903 h1:RiumxYxP
 github.com/databus23/goslo.policy v0.0.0-20250326134918-4afc2c56a903/go.mod h1:tRj172JgwQmUmEqZZJBWzYWFStitMFTtb95NtUnmpkw=
 github.com/davecgh/go-spew v1.1.0/go.mod h1:J7Y8YcW2NihsgmVo/mv3lAwl/skON4iLHjSsI+c5H38=
 github.com/davecgh/go-spew v1.1.1/go.mod h1:J7Y8YcW2NihsgmVo/mv3lAwl/skON4iLHjSsI+c5H38=
-github.com/didip/tollbooth/v8 v8.2.5 h1:t+Lnl0D/zVILX+FLEafokevGXhXympZSfmbGeBH1Plc=
-github.com/didip/tollbooth/v8 v8.2.5/go.mod h1:5wr82Ba/OwU478BWy4m5CIZuQfsceF670G1JHoOwamE=
+github.com/didip/tollbooth/v9 v9.0.0 h1:e9lwiezCM4zcB+t8Dcht2nTNMg8YIBXPykPi/wZGA2U=
+github.com/didip/tollbooth/v9 v9.0.0/go.mod h1:S7sQzRy6d0AXlP9b6u/9+zSz2e+Xl1gPjCoXFtwo26E=
 github.com/distribution/reference v0.6.0 h1:0IXCQ5g4/QMHHkarYzh5l+u8T3t73zM5QvfrDyIgxBk=
 github.com/distribution/reference v0.6.0/go.mod h1:BbU0aIcezP1/5jX/8MP0YiH4SdvB5Y4f/wlDRiLyi3E=
 github.com/docker/go-connections v0.8.2 h1:9d9DEokx5W7qlr0shkFXIxEA7+TTD+llwzcykSlxMNc=

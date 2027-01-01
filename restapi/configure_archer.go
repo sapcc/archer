@@ -13,8 +13,8 @@ import (
 	"time"
 
 	"github.com/IBM/pgxpoolprometheus"
-	"github.com/didip/tollbooth/v8"
-	tbLimiter "github.com/didip/tollbooth/v8/limiter"
+	"github.com/didip/tollbooth/v9"
+	tbLimiter "github.com/didip/tollbooth/v9/limiter"
 	"github.com/getsentry/sentry-go"
 	sentryhttp "github.com/getsentry/sentry-go/http"
 	"github.com/go-openapi/errors"
